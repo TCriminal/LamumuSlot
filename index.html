@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lamumu Slot Game</title>
+<style>
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    background: #f6f7fb;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+  }
+  .container {
+    text-align: center;
+    max-width: 760px;
+    z-index: 1;
+    position: relative;
+  }
+  .slot-area {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+  .reel {
+    width: 150px;
+    height: 150px;
+    background: #fff;
+    border: 2px solid #e0e4ea;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(20,30,50,0.06);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  .reel img {
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .controls {
+    margin-top: 18px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+  }
+  button {
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: none;
+    background: #1976d2;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .result {
+    min-width: 180px;
+    font-weight: 700;
+    text-align: left;
+    margin-left: 12px;
+  }
+  /* Konfeti canvas */
+  .confetti-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Lamumu Slot Game</h1>
+    <div class="slot-area">
+      <div class="reel"><img src="images/img0.png" alt="1" /></div>
+      <div class="reel"><img src="images/img1.png" alt="2" /></div>
+      <div class="reel"><img src="images/img2.png" alt="3" /></div>
+    </div>
+    <div class="controls">
+      <button id="startBtn">START</button>
+      <button id="stopBtn" disabled>STOP</button>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+
+  <script>
+ 
+    const images = [
+      "images/img0.png",
+      "images/img1.png",
+      "images/img2.png",
+    ];
+
+    const reels = document.querySelectorAll(".reel img");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const resultDiv = document.querySelector(".result");
+
+    let intervalIds = [];
+    let spinning = false;
+
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const ctx = confettiCanvas.getContext("2d");
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    });
+
+    function randomRange(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    class ConfettiParticle {
+      constructor() {
+        this.x = randomRange(0, confettiCanvas.width);
+        this.y = randomRange(-20, 0);
+        this.size = randomRange(5, 10);
+        this.speedY = randomRange(1, 3);
+        this.speedX = randomRange(-1, 1);
+        this.angle = randomRange(0, 2 * Math.PI);
+        this.angularSpeed = randomRange(-0.1, 0.1);
+        this.color = `hsl(${randomRange(0, 360)}, 100%, 60%)`;
+      }
+
+      update() {
+        this.y += this.speedY;
+        this.x += this.speedX;
+        this.angle += this.angularSpeed;
+
+        if (this.y > confettiCanvas.height) {
+          this.y = randomRange(-20, 0);
+          this.x = randomRange(0, confettiCanvas.width);
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size * 0.4);
+        ctx.restore();
+      }
+    }
+
+    let confettiParticles = [];
+    let confettiAnimationId;
+
+    function createConfetti(num = 100) {
+      confettiParticles = [];
+      for (let i = 0; i < num; i++) {
+        confettiParticles.push(new ConfettiParticle());
+      }
+    }
+
+    function updateConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      confettiAnimationId = requestAnimationFrame(updateConfetti);
+    }
+
+    function startConfetti() {
+      createConfetti();
+      updateConfetti();
+
+
+      setTimeout(() => {
+        confettiParticles = [];
+        cancelAnimationFrame(confettiAnimationId);
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }, 5000);
+    }
+
+    function spinReels() {
+      reels.forEach((img, i) => {
+        intervalIds[i] = setInterval(() => {
+          const randIndex = Math.floor(Math.random() * images.length);
+          img.src = images[randIndex];
+          img.alt = `Resim ${randIndex + 1}`;
+        }, 100);
+      });
+    }
+
+    function stopReels() {
+      intervalIds.forEach(id => clearInterval(id));
+      intervalIds = [];
+
+      const firstSrc = reels[0].src;
+      const won = [...reels].every(img => img.src === firstSrc);
+
+      if (won) {
+        resultDiv.textContent = "Congrats! YOU WON 🎉";
+        startConfetti();
+      } else {
+        resultDiv.textContent = "TRY AGAIN!";
+      }
+
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      spinning = false;
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (spinning) return;
+      spinning = true;
+      resultDiv.textContent = "";
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      spinReels();
+    });
+
+    stopBtn.addEventListener("click", () => {
+      if (!spinning) return;
+      stopReels();
+    });
+  </script>
+</body>
+</html>
